@@ -1,0 +1,73 @@
+# Secretos y configuración local
+.env
+.env.*
+!.env.example
+app/.env
+services/lorawan-ingestor/.env
+services/lorawan-ingestor/.env.*
+!services/lorawan-ingestor/.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Entornos virtuales
+.venv/
+venv/
+env/
+ENV/
+
+# Cachés y cobertura de pruebas
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+
+# IDE y sistema operativo
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Artefactos generados en ejecución
+runtime/*
+!runtime/.gitkeep
+*.log
+
+# Datos y respaldos locales
+*.sql
+*.sql.gz
+*.dump
+*.bak
+
+# Docker y archivos temporales
+docker-compose.override.yml
+compose.override.yaml
+.docker/
+*.tmp
+*.temp

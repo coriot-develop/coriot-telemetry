@@ -1,0 +1,104 @@
+services:
+  postgres-auth:
+    image: postgres:16-alpine
+    container_name: postgres-auth
+    restart: unless-stopped
+    ports:
+      - "5433:5432"
+    env_file:
+      - ./app/.env
+    volumes:
+      - postgres_auth_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U auth_user -d auth_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  influxdb:
+    image: influxdb:2.8
+    container_name: influxdb
+    restart: unless-stopped
+    ports:
+      - "8086:8086"
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: admin
+      DOCKER_INFLUXDB_INIT_PASSWORD: admin1234
+      DOCKER_INFLUXDB_INIT_ORG: iot_org
+      DOCKER_INFLUXDB_INIT_BUCKET: iot_sensors
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: mi_super_token_secreto
+    volumes:
+      - influxdb_data:/var/lib/influxdb2
+      - influxdb_config:/etc/influxdb2
+
+  lorawan-ingestor:
+    build:
+      context: ./services/lorawan-ingestor
+      dockerfile: Dockerfile
+    container_name: lorawan-ingestor
+    restart: unless-stopped
+    network_mode: host
+    env_file:
+      - ./services/lorawan-ingestor/.env.example
+    environment:
+      MQTT_HOST: 172.20.10.202
+      MQTT_PORT: 1883
+      MQTT_TOPIC: application/+/device/+/event/up
+      INFLUXDB_URL: http://127.0.0.1:8086
+      INFLUXDB_TOKEN: mi_super_token_secreto
+      INFLUXDB_ORG: iot_org
+      INFLUXDB_BUCKET: iot_sensors
+      LOG_LEVEL: INFO
+      ACTIVE_DEVICES_SNAPSHOT_PATH: /runtime/devices-activos.json
+      WRITE_UPLINK_RAW: "true"
+    volumes:
+      - ./runtime:/runtime
+    depends_on:
+      - influxdb
+
+  fastapi:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: fastapi
+    restart: unless-stopped
+    working_dir: /code
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./app:/code/app
+      - ./runtime:/runtime
+    env_file:
+      - ./app/.env
+    environment:
+      INFLUXDB_URL: http://influxdb:8086
+      INFLUXDB_TOKEN: mi_super_token_secreto
+      INFLUXDB_ORG: iot_org
+      INFLUXDB_BUCKET: iot_sensors
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+    depends_on:
+      postgres-auth:
+        condition: service_healthy
+      influxdb:
+        condition: service_started
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin1234
+    volumes:
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - influxdb
+
+volumes:
+  postgres_auth_data:
+  influxdb_data:
+  influxdb_config:
+  grafana_data:

@@ -1,0 +1,4 @@
+asyncio-mqtt==0.16.2
+aiohttp==3.11.14
+influxdb-client==1.49.0
+paho-mqtt==1.6.1
