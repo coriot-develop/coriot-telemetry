@@ -23,16 +23,35 @@ Backend IoT para recibir, transformar, almacenar y consultar telemetría LoRaWAN
 
 ```mermaid
 flowchart LR
-    DEV[Dispositivo LoRaWAN] --> CS[ChirpStack]
-    CS -->|MQTT uplink| ING[lorawan-ingestor]
-    ING -->|sensor_uplink / gateway_rx / uplink_raw| INF[(InfluxDB 2.x)]
-    ING -->|snapshot| SNAP[runtime/devices-activos.json]
-    CLIENT[Cliente web o API] --> API[FastAPI /api/v1]
-    API -->|usuarios y configuración| PG[(PostgreSQL)]
-    API -->|telemetría y reportes| INF
-    API --> SNAP
-    INF --> GRA[Grafana]
+    subgraph EXT[Fuera del servidor / dependencias externas]
+        DEV[Dispositivo LoRaWAN]
+        CS[ChirpStack]
+        CLIENT[Cliente web o API]
+    end
+
+    subgraph COAPI[Servidor y proyecto CO-API]
+        direction LR
+        ING[lorawan-ingestor]
+        API[FastAPI /api/v1]
+        PG[(PostgreSQL)]
+        INF[(InfluxDB 2.x)]
+        GRA[Grafana]
+        SNAP[runtime/devices-activos.json]
+
+        ING -->|sensor_uplink / gateway_rx / uplink_raw| INF
+        ING -->|snapshot| SNAP
+        API -->|usuarios y configuración| PG
+        API -->|telemetría y reportes| INF
+        API --> SNAP
+        INF --> GRA
+    end
+
+    DEV --> CS
+    CS -->|MQTT uplink| ING
+    CLIENT --> API
 ```
+
+El límite **Servidor y proyecto CO-API** representa lo que pertenece a este repositorio y se despliega en el servidor del proyecto. El dispositivo LoRaWAN, ChirpStack y los clientes que consumen la API son componentes externos; se muestran fuera del límite para evitar interpretarlos como parte de CO-API.
 
 Flujo principal: ChirpStack publica el uplink en MQTT; el ingestor valida el tópico, transforma el mensaje y escribe los puntos en InfluxDB; FastAPI consulta PostgreSQL, InfluxDB y el snapshot según el endpoint solicitado.
 
